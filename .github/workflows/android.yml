@@ -18,13 +18,13 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
 
       - name: Build Angular Web App
-        run: npx nx build web --configuration=production
+        run: pnpm nx build web --configuration=production
 
       - name: Sync Capacitor Android
         run: npx cap sync android
