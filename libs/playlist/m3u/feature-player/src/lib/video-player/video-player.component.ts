@@ -29,7 +29,6 @@ import { ResizableDirective } from '@iptvnator/ui/components';
 import { Capacitor } from '@capacitor/core';
 import { ScreenOrientation } from '@capacitor/screen-orientation';
 import { CapacitorVideoPlayer } from 'capacitor-video-player';
-const { VideoPlayer } = Plugins;
 import {
     applyChannelNameStrip,
     getM3uArchiveDays,
