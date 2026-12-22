@@ -270,28 +270,26 @@ export class AppComponent implements OnInit {
                     );
             });
     }
-}
-
-// D-Pad TV: Handle Enter/NumpadEnter for remote control navigation
-@HostListener('window:keydown', ['$event'])
-onKeyDown(event: KeyboardEvent): {
-    if (event.key === 'Enter' || event.key === 'NumpadEnter') {
-        const focused = document.activeElement as HTMLElement;
-        const interactiveSelectors = [
-            'button',
-            'a',
-            '[role="button"]',
-            '.mat-mdc-list-item',
-            '.mat-mdc-button',
-            '.mat-mdc-icon-button',
-            '.channel-item',
-            '[tabindex]'
-        ];
-        const isInteractive = interactiveSelectors.some(sel => focused.matches(sel));
-        const isInput = focused.tagName === 'INPUT' || focused.tagName === 'TEXTAREA';
-        if (isInteractive && !isInput) {
-            event.preventDefault();
-            focused.click();
+    // D-Pad TV: Handle Enter/NumpadEnter for remote control navigation
+    @HostListener('window:keydown', ['$event'])
+    onKeyDown(event: KeyboardEvent): void {
+        if (event.key === 'Enter' || event.key === 'NumpadEnter') {
+            const focused = document.activeElement as HTMLElement;
+            const interactiveSelectors = [
+                'button',
+                'a',
+                '[role="button"]',
+                '.mat-mdc-list-item',
+                '.mat-mdc-button',
+                '.mat-mdc-icon-button',
+                '.channel-item',
+                '[tabindex]'
+            ];
+            const isInteractive = interactiveSelectors.some(sel => focused.matches(sel));
+            const isInput = focused.tagName === 'INPUT' || focused.tagName === 'TEXTAREA';
+            if (isInteractive && !isInput) {
+                event.preventDefault();
+                focused.click();
+            }
         }
     }
-}
