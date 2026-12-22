@@ -316,7 +316,7 @@ export class AppComponent implements OnInit {
                 // (This is a simplified version - full spatial navigation would be more complex)
                 if (event.key === 'ArrowLeft') {
                     // Move focus to element on the left
-                    const candidates = Array.from(document.querySelectorAll('button, a, [role="button"], .mat-mdc-list-item, .mat-mdc-button, .mat-mdc-icon-button, .channel-item, [tabindex]:not([tabindex="-1"]'))
+                    const candidates = Array.from(document.querySelectorAll<HTMLElement>('button, a, [role="button"], .mat-mdc-list-item, .mat-mdc-button, .mat-mdc-icon-button, .channel-item, [tabindex]:not([tabindex="-1"]'))
                         .filter(el => el.offsetParent !== null && !el.hasAttribute('disabled'));
                     const leftmost = candidates.reduce((a, b) => a.getBoundingClientRect().left < b.getBoundingClientRect().left ? a : b);
                     if (leftmost && leftmost !== focused) {
@@ -326,7 +326,7 @@ export class AppComponent implements OnInit {
                     }
                 } else if (event.key === 'ArrowRight') {
                     // Similar right navigation
-                    const candidates = Array.from(document.querySelectorAll('button, a, [role="button"], .mat-mdc-list-item, .mat-mdc-button, .mat-mdc-icon-button, .channel-item, [tabindex]:not([tabindex="-1"])')
+                    const candidates = Array.from(document.querySelectorAll<HTMLElement>('button, a, [role="button"], .mat-mdc-list-item, .mat-mdc-button, .mat-mdc-icon-button, .channel-item, [tabindex]:not([tabindex="-1"])')
                         .filter(el => el.offsetParent !== null && !el.hasAttribute('disabled')));
                     const rightmost = candidates.reduce((a, b) => a.getBoundingClientRect().left > b.getBoundingClientRect().left ? a : b);
                     if (rightmost && rightmost !== focused) {
