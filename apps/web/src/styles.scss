@@ -500,3 +500,31 @@ select:focus {
     outline: 2px solid #00e5ff !important;
     outline-offset: 1px;
 }
+
+/* D-Pad Navigation Focus States */
+*:focus,
+*:focus-visible {
+    outline: 3px solid #00e5ff !important;
+    outline-offset: 2px;
+    border-radius: 6px;
+    z-index: 10;
+    transform: scale(1.02);
+    transition: outline 0.15s ease, transform 0.15s ease;
+}
+
+/* Remove outline for form elements when typing */
+input:focus,
+textarea:focus,
+select:focus {
+    outline: 2px solid #00e5ff !important;
+    outline-offset: 1px;
+}
+
+/* Ensure focusable elements have proper mouse areas */
+button,
+a,
+[role="button"],
+.mat-mdc-button,
+.mat-mdc-icon-button {
+    -webkit-tap-highlight-color: transparent;
+}
