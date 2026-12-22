@@ -489,7 +489,7 @@ body:has(.app-notification--above-save-bar) app-pwa-update-notification {
     outline-offset: 2px;
     border-radius: 4px;
     z-index: 10;
-    transform: scale(1.02);
+    / removed for GPU performance on Android TV /
     transition: outline 0.15s ease, transform 0.15s ease;
 }
 
@@ -508,7 +508,7 @@ select:focus {
     outline-offset: 2px;
     border-radius: 6px;
     z-index: 10;
-    transform: scale(1.02);
+    / removed for GPU performance on Android TV /
     transition: outline 0.15s ease, transform 0.15s ease;
 }
 
@@ -545,8 +545,8 @@ body.tv-mode {
     outline: 3px solid #00e5ff !important;
     outline-offset: 2px;
     border-radius: 6px;
-    transform: scale(1.02);
-    transition: transform 0.12s ease, outline-color 0.12s ease;
+    / removed for GPU performance on Android TV /
+    / removed for GPU performance on Android TV /
   }
 }
 

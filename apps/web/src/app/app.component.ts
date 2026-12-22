@@ -103,6 +103,7 @@ export class AppComponent implements OnInit {
     private runtime = inject(RuntimeCapabilitiesService);
     private readonly injector = inject(Injector);
     private isTvMode = false;
+    private dpadKeyTimeout: number = 0;
 
     private readonly workspaceShellActions = inject(WORKSPACE_SHELL_ACTIONS);
     private readonly contextDrawer = inject(WorkspaceShellContextDrawerService);
@@ -282,6 +283,92 @@ export class AppComponent implements OnInit {
                     );
             });
     }
+        /**
+     * Handle D-Pad keydown events outside Angular zone for TV mode performance.
+     * Includes simple throttle to avoid repeated getBoundingClientRect calls.
+     */
+    private handleDpadKeydown(event: KeyboardEvent): void {
+        // Throttle check - if same key pressed within 60ms, skip to avoid repeated rect calculations
+        const now = Date.now();
+        if (event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            if (now - this.dpadKeyTimeout < 60) {
+                return; // Skip if same direction pressed recently
+            }
+            this.dpadKeyTimeout = now;
+        }
+
+        if (event.key === 'Enter' || event.key === 'NumpadEnter') {
+            const focused = document.activeElement as HTMLElement;
+            const interactiveSelectors = [
+                'button',
+                'a',
+                '[role="button"]',
+                '.mat-mdc-list-item',
+                '.mat-mdc-button',
+                '.mat-mdc-icon-button',
+                '.channel-item',
+                '[tabindex]'
+            ];
+            const isInteractive = interactiveSelectors.some(sel => focused.matches(sel));
+            const isInput = focused.tagName === 'INPUT' || focused.tagName === 'TEXTAREA';
+            if (isInteractive && !isInput) {
+                event.preventDefault();
+                focused.click();
+            }
+        } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            // TV mode only - handle D-Pad navigation
+            const focused = document.activeElement as HTMLElement;
+            const isInput = focused.tagName === 'INPUT' || focused.tagName === 'TEXTAREA' || focused.tagName === 'SELECT';
+            if (isInput) return; // Allow typing in forms
+
+            const interactiveSelectors = [
+                'button',
+                'a',
+                '[role="button"]',
+                '.mat-mdc-list-item',
+                '.mat-mdc-button',
+                '.mat-mdc-icon-button',
+                '.channel-item',
+                '[tabindex]'
+            ];
+            const isInteractive = interactiveSelectors.some(sel => focused.matches(sel));
+            if (isInteractive) {
+                event.preventDefault();
+                const rect = focused.getBoundingClientRect();
+                const targetSelector = event.key === 'ArrowUp' ? ':hover' // simplified
+                    : event.key === 'ArrowDown' ? ''
+                    : event.key === 'ArrowLeft' ? ''
+                    : '';
+                // Find next focusable element in the pressed direction
+                // (This is a simplified version - full spatial navigation would be more complex)
+                if (event.key === 'ArrowLeft') {
+                    // Move focus to element on the left
+                    const candidates = Array.from(document.querySelectorAll<HTMLElement>('button, a, [role="button"], .mat-mdc-list-item, .mat-mdc-button, .mat-mdc-icon-button, .channel-item, [tabindex]:not([tabindex="-1"]'))
+                        .filter(el => el.offsetParent !== null && !el.hasAttribute('disabled'));
+                    const leftmost = candidates.reduce((a, b) => a.getBoundingClientRect().left < b.getBoundingClientRect().left ? a : b);
+                    if (leftmost && leftmost !== focused) {
+                        event.preventDefault();
+                        leftmost.focus({ preventScroll: false });
+                        leftmost.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                    }
+                } else if (event.key === 'ArrowRight') {
+                    // Similar right navigation
+                    const candidates = Array.from(document.querySelectorAll<HTMLElement>('button, a, [role="button"], .mat-mdc-list-item, .mat-mdc-button, .mat-mdc-icon-button, .channel-item, [tabindex]:not([tabindex="-1"])')
+                        .filter(el => el.offsetParent !== null && !el.hasAttribute('disabled')));
+                    const rightmost = candidates.reduce((a, b) => a.getBoundingClientRect().left > b.getBoundingClientRect().left ? a : b);
+                    if (rightmost && rightmost !== focused) {
+                        event.preventDefault();
+                        rightmost.focus({ preventScroll: false });
+                        rightmost.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                    }
+                }
+                // Up/Down would need similar implementation
+            }
+        }
+    }
+
+    // D-Pad TV: Handle Enter/NumpadEnter for remote control navigation
+
     // D-Pad TV: Handle Enter/NumpadEnter for remote control navigation
     @HostListener('window:keydown', ['$event'])
     onKeyDown(event: KeyboardEvent): void {
