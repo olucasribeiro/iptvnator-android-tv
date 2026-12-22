@@ -448,3 +448,36 @@ body:has(.app-notification--above-save-bar) app-pwa-update-notification {
 .channel-scroll-focus:focus-visible {
     @include focus-ring.focus-ring-declarations($offset: -2px);
 }
+
+/* D-Pad TV - focus outline for TV navigation */
+*:focus,
+*:focus-visible {
+    outline: 3px solid #00e5ff !important;
+    outline-offset: 2px;
+    border-radius: 4px;
+    z-index: 10;
+    transform: scale(1.01);
+}
+
+/* Celular retrato */
+@media (max-width: 768px) {
+    html, body {
+        overflow-x: hidden;
+        max-width: 100vw;
+    }
+    button,
+    .item,
+    .mat-raised-button,
+    .mat-stroked-button,
+    .mat-icon-button {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 8px 16px;
+    }
+    .sidebar,
+    .mat-sidenav,
+    .menu {
+        max-width: 85vw !important;
+        width: 100% !important;
+    }
+}

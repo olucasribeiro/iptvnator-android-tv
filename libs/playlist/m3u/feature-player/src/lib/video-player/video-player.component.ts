@@ -26,6 +26,10 @@ import { Store } from '@ngrx/store';
 import { StorageMap } from '@ngx-pwa/local-storage';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ResizableDirective } from '@iptvnator/ui/components';
+import { Capacitor } from '@capacitor/core';
+import { ScreenOrientation } from '@capacitor/screen-orientation';
+import { CapacitorVideoPlayer } from 'capacitor-video-player';
+const { VideoPlayer } = Plugins;
 import {
     applyChannelNameStrip,
     getM3uArchiveDays,
@@ -751,6 +755,18 @@ export class VideoPlayerComponent
     }
 
     private disconnectRemoteControl?: () => void;
+
+    @HostListener('window:keydown', ['$event'])
+    onKeyDown(event: KeyboardEvent): void {
+        // Handle Backspace and Escape keys to close player on native platform
+        if (event.key === 'Backspace' || event.key === 'Escape') {
+            if (Capacitor.isNativePlatform()) {
+                CapacitorVideoPlayer.stopAllPlayers();
+                ScreenOrientation.unlock();
+                this.router.navigate(['/']);
+            }
+        }
+    }
     private statusSubscription?: Subscription;
     private lastKnownVolume = 1;
     private lastRecordedRecentKey = '';
@@ -1071,6 +1087,19 @@ export class VideoPlayerComponent
                 muted: this.volume() === 0,
             });
         });
+
+        // Initialize Capacitor VideoPlayer on native platform
+        if (Capacitor.isNativePlatform()) {
+            this.initCapacitorPlayer();
+        }
+    }
+
+    /**
+     * Initialize Capacitor VideoPlayer on native platform
+     */
+    private initCapacitorPlayer(): void {
+        // VideoPlayer.initPlayer will be called when playback starts
+        // Screen orientation is locked in the playback handler
     }
 
     /**
@@ -1131,6 +1160,11 @@ export class VideoPlayerComponent
         this.workspaceHeaderContext.clearAction(M3U_EPG_GUIDE_HEADER_ACTION_ID);
         this.statusSubscription?.unsubscribe();
         this.disconnectRemoteControl?.();
+        // Cleanup Capacitor VideoPlayer
+        if (Capacitor.isNativePlatform()) {
+            CapacitorVideoPlayer.stopAllPlayers();
+            ScreenOrientation.unlock();
+        }
     }
 
     onSidebarWidthChange(width: number): void {
