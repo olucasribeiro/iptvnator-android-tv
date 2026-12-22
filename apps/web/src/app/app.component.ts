@@ -326,8 +326,9 @@ export class AppComponent implements OnInit {
                     }
                 } else if (event.key === 'ArrowRight') {
                     // Similar right navigation
-                    const candidates = Array.from(document.querySelectorAll<HTMLElement>('button, a, [role="button"], .mat-mdc-list-item, .mat-mdc-button, .mat-mdc-icon-button, .channel-item, [tabindex]:not([tabindex="-1"])')
-                        .filter(el => el.offsetParent !== null && !el.hasAttribute('disabled')));
+                    const selector = 'button, a, [role="button"], .mat-mdc-list-item, .mat-mdc-button, .mat-mdc-icon-button, .channel-item, [tabindex]:not([tabindex="-1")';
+                    const candidates = Array.from(document.querySelectorAll<HTMLElement>(selector))
+                        .filter((el) => el.offsetParent !== null && !el.hasAttribute('disabled'));
                     const rightmost = candidates.reduce((a, b) => a.getBoundingClientRect().left > b.getBoundingClientRect().left ? a : b);
                     if (rightmost && rightmost !== focused) {
                         event.preventDefault();
@@ -361,3 +362,4 @@ export class AppComponent implements OnInit {
         }
     }
 
+}
