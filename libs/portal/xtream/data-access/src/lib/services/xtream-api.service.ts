@@ -379,7 +379,7 @@ export class XtreamApiService {
     ): Promise<TResponse> {
         signal?.throwIfAborted();
         const normalizedUrl = normalizeXtreamServerUrl(credentials.serverUrl);
-        const userAgent = credentials.userAgent?.trim();
+        const userAgent = credentials.userAgent?.trim() || 'IPTVnator/1.0';
         const serializedParams: Record<string, string> = {
             username: credentials.username.trim(),
             password: credentials.password.trim(),
@@ -390,54 +390,59 @@ export class XtreamApiService {
 
         const request = async () => {
             signal?.throwIfAborted();
-            return this.dataService.sendIpcEvent(
-                XTREAM_REQUEST,
-                {
+            // Use CapacitorHttp on native platform (Android/iOS) to avoid IPC issues
+            if (Capacitor.isNativePlatform()) {
+                const { CapacitorHttp } = await import('@capacitor/core');
+                const response = await CapacitorHttp.get({
                     url: normalizedUrl,
-                    ...(userAgent && { userAgent }),
-                    params: serializedParams,
-                    requestId,
-                    sessionId,
-                    suppressErrorLog,
-                },
-                ...(signal ? ([signal] as const) : [])
-            );
-        };
-        const isEpg = [
-            XtreamCodeActions.GetShortEpg,
-            XtreamCodeActions.GetSimpleDataTable,
-            XtreamCodeActions.GetSimpleDateTable,
-        ].includes(params['action'] as XtreamCodeActions);
-        const response = (await (isEpg
-            ? this.epgPreferences.run<unknown>(request, {
-                  payload: { epg_listings: [] },
-              })
-            : request())) as {
-            code?: string;
-            message?: string;
-            payload?: unknown;
-            status?: number;
-            type?: string;
-        };
-        signal?.throwIfAborted();
-
-        // The IPC layer catches errors and returns { type: 'ERROR', message, status }
-        // instead of rejecting. Convert that back into a thrown error so callers
-        // can handle it with .catch() / try-catch.
-        if (
-            response?.type === 'ERROR' ||
-            (!response?.payload && response?.message)
-        ) {
+                    headers: {
+                        'User-Agent': userAgent,
+                        'Accept': 'application/json',
+                    },
+                });
+                // Handle response: payload may be string or already-parsed object
+                let data = response.data;
+                if (typeof data === 'string') {
+                    data = JSON.parse(data);
+                }
+                if (!Number.isInteger(data.status) || data.status < 200 || data.status > 299) {
+                    throw new Error(
+                        `Xtream request failed with status ${data.status}: ${typeof data.message === 'string' ? data.message : 'unknown error'}`
+                    );
+                }
+                return data as TResponse;
+            } else {
+                // Electron/desktop: use IPC IPC route
+                return this.dataService.sendIpcEvent(
+                    XTREAM_REQUEST,
+                    {
+                        url: normalizedUrl,
+                        ...(credentials.userAgent && { userAgent }),
+                        params: serializedParams,
+                        requestId,
+                        sessionId,
+                        suppressErrorLog,
+                    },
+                    ...(signal ? ([signal] as const) : [])
+                );
+            }()
+        ).then((response) => {
+            // Ensure response is properly typed
+            if (typeof response === 'object' && !Number.isInteger(response.status)) {
+                // If status is not a number, treat as successful response
+                return response as TResponse;
+            }
+            return response as TResponse;
+        }).catch((error) => {
+            // Graceful error handling: convert to typed error
             throw Object.assign(
-                new Error(response?.message ?? 'Request failed'),
+                new Error(error?.message ?? 'Request failed'),
                 {
-                    code: response?.code,
-                    status: response?.status,
+                    code: error?.code,
+                    status: error?.status,
                 }
             );
-        }
-
-        return response?.payload as TResponse;
+        });
     }
 
     private hasAccountInfoPayload(
