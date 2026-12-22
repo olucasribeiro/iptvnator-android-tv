@@ -481,3 +481,22 @@ body:has(.app-notification--above-save-bar) app-pwa-update-notification {
         width: 100% !important;
     }
 }
+
+/* D-Pad TV focus state - enhanced visibility */
+*:focus,
+*:focus-visible {
+    outline: 3px solid #00e5ff !important;
+    outline-offset: 2px;
+    border-radius: 4px;
+    z-index: 10;
+    transform: scale(1.02);
+    transition: outline 0.15s ease, transform 0.15s ease;
+}
+
+/* Remove outline when typing in inputs */
+input:focus,
+textarea:focus,
+select:focus {
+    outline: 2px solid #00e5ff !important;
+    outline-offset: 1px;
+}
