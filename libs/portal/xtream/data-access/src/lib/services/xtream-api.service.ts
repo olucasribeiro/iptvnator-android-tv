@@ -15,6 +15,8 @@ import {
     normalizeXtreamServerUrl,
 } from '@iptvnator/shared/interfaces';
 import { XtreamAccountInfo } from '../account-info/account-info.interface';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
+
 
 /**
  * Xtream API credentials
@@ -388,61 +390,55 @@ export class XtreamApiService {
             serializedParams[key] = String(value);
         }
 
-        const request = async () => {
+        const request = async (): Promise<TResponse> => {
             signal?.throwIfAborted();
-            // Use CapacitorHttp on native platform (Android/iOS) to avoid IPC issues
             if (Capacitor.isNativePlatform()) {
                 const { CapacitorHttp } = await import('@capacitor/core');
+                const apiUrl = normalizedUrl.endsWith('/player_api.php')
+                    ? normalizedUrl
+                    : `${normalizedUrl.replace(/\/+$/, '')}/player_api.php`;
                 const response = await CapacitorHttp.get({
-                    url: normalizedUrl,
+                    url: apiUrl,
+                    params: serializedParams,
                     headers: {
                         'User-Agent': userAgent,
-                        'Accept': 'application/json',
+                        Accept: 'application/json',
                     },
                 });
-                // Handle response: payload may be string or already-parsed object
-                let data = response.data;
-                if (typeof data === 'string') {
-                    data = JSON.parse(data);
+                if (response.status < 200 || response.status >= 300) {
+                    throw new Error(`Xtream request failed with HTTP ${response.status}`);
                 }
-                if (!Number.isInteger(data.status) || data.status < 200 || data.status > 299) {
-                    throw new Error(
-                        `Xtream request failed with status ${data.status}: ${typeof data.message === 'string' ? data.message : 'unknown error'}`
-                    );
-                }
+                const data =
+                    typeof response.data === 'string'
+                        ? JSON.parse(response.data)
+                        : response.data;
                 return data as TResponse;
-            } else {
-                // Electron/desktop: use IPC IPC route
-                return this.dataService.sendIpcEvent(
-                    XTREAM_REQUEST,
-                    {
-                        url: normalizedUrl,
-                        ...(credentials.userAgent && { userAgent }),
-                        params: serializedParams,
-                        requestId,
-                        sessionId,
-                        suppressErrorLog,
-                    },
-                    ...(signal ? ([signal] as const) : [])
-                );
-            }()
-        ).then((response) => {
-            // Ensure response is properly typed
-            if (typeof response === 'object' && !Number.isInteger(response.status)) {
-                // If status is not a number, treat as successful response
-                return response as TResponse;
             }
-            return response as TResponse;
-        }).catch((error) => {
-            // Graceful error handling: convert to typed error
-            throw Object.assign(
-                new Error(error?.message ?? 'Request failed'),
+            return this.dataService.sendIpcEvent(
+                XTREAM_REQUEST,
                 {
-                    code: error?.code,
-                    status: error?.status,
-                }
+                    url: normalizedUrl,
+                    ...(credentials.userAgent && { userAgent }),
+                    params: serializedParams,
+                    requestId,
+                    sessionId,
+                    suppressErrorLog,
+                },
+                ...(signal ? ([signal] as const) : [])
             );
-        });
+        };
+
+        return request()
+            .then((response) => response as TResponse)
+            .catch((error) => {
+                throw Object.assign(
+                    new Error(error?.message ?? 'Request failed'),
+                    {
+                        code: error?.code,
+                        status: error?.status,
+                    }
+                );
+            });
     }
 
     private hasAccountInfoPayload(
