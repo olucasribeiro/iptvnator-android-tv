@@ -490,7 +490,6 @@ body:has(.app-notification--above-save-bar) app-pwa-update-notification {
     border-radius: 4px;
     z-index: 10;
     / removed for GPU performance on Android TV /
-    transition: outline 0.15s ease, transform 0.15s ease;
 }
 
 /* Remove outline when typing in inputs */
@@ -509,7 +508,6 @@ select:focus {
     border-radius: 6px;
     z-index: 10;
     / removed for GPU performance on Android TV /
-    transition: outline 0.15s ease, transform 0.15s ease;
 }
 
 /* Remove outline for form elements when typing */
