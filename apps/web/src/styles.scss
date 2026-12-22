@@ -528,3 +528,37 @@ a,
 .mat-mdc-icon-button {
     -webkit-tap-highlight-color: transparent;
 }
+
+/* Focus highlight APENAS em modo TV (body.tv-mode) */
+body.tv-mode {
+  button:focus,
+  a:focus,
+  input:focus,
+  select:focus,
+  textarea:focus,
+  [role='button']:focus,
+  [tabindex]:not([tabindex='-1']):focus,
+  .mat-mdc-list-item:focus,
+  .mat-mdc-button:focus,
+  .mat-mdc-icon-button:focus,
+  .channel-item:focus {
+    outline: 3px solid #00e5ff !important;
+    outline-offset: 2px;
+    border-radius: 6px;
+    transform: scale(1.02);
+    transition: transform 0.12s ease, outline-color 0.12s ease;
+  }
+}
+
+/* Remove outline de foco padrão no celular (sem TV mode) */
+*:not(.tv-mode):focus {
+  outline: none;
+}
+
+/* Manter focus visible apenas no modo TV */
+body.tv-mode :focus-visible {
+  outline: 3px solid #00e5ff !important;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+

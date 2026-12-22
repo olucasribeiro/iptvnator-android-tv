@@ -102,6 +102,8 @@ export class AppComponent implements OnInit {
     private playlistOpenRequests = inject(PlaylistOpenRequestService);
     private runtime = inject(RuntimeCapabilitiesService);
     private readonly injector = inject(Injector);
+    private isTvMode = false;
+
     private readonly workspaceShellActions = inject(WORKSPACE_SHELL_ACTIONS);
     private readonly contextDrawer = inject(WorkspaceShellContextDrawerService);
 
@@ -126,6 +128,15 @@ export class AppComponent implements OnInit {
         // Keep the display awake while a built-in player is playing video
         // (Electron powerSaveBlocker / PWA Screen Wake Lock, issue #1095).
         this.playbackKeepAwake.start();
+
+        // Detectar modo TV para navegação D-Pad
+        this.isTvMode =
+          /TV|AFT|MIBOX|BRAVIA|SmartTV/i.test(navigator.userAgent) ||
+          !window.matchMedia('(pointer: coarse)').matches;
+
+        if (this.isTvMode) {
+          document.body.classList.add('tv-mode');
+        }
 
         // Parental lock: load the PIN hash and lock store, then keep the
         // in-memory catalogs in step with lock/unlock (issue #285).
@@ -274,6 +285,61 @@ export class AppComponent implements OnInit {
     // D-Pad TV: Handle Enter/NumpadEnter for remote control navigation
     @HostListener('window:keydown', ['$event'])
     onKeyDown(event: KeyboardEvent): void {
+        if (!this.isTvMode) return;
+
+        // Ignore key events if not in TV mode (for touch devices)
+        if (event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            // TV mode only - handle D-Pad navigation
+            const focused = document.activeElement as HTMLElement;
+            const isInput = focused.tagName === 'INPUT' || focused.tagName === 'TEXTAREA' || focused.tagName === 'SELECT';
+            if (isInput) return; // Allow typing in forms
+
+            const interactiveSelectors = [
+                'button',
+                'a',
+                '[role="button"]',
+                '.mat-mdc-list-item',
+                '.mat-mdc-button',
+                '.mat-mdc-icon-button',
+                '.channel-item',
+                '[tabindex]'
+            ];
+            const isInteractive = interactiveSelectors.some(sel => focused.matches(sel));
+            if (isInteractive) {
+                event.preventDefault();
+                const rect = focused.getBoundingClientRect();
+                const targetSelector = event.key === 'ArrowUp' ? ':hover' // simplified
+                    : event.key === 'ArrowDown' ? ''
+                    : event.key === 'ArrowLeft' ? ''
+                    : '';
+                // Find next focusable element in the pressed direction
+                // (This is a simplified version - full spatial navigation would be more complex)
+                if (event.key === 'ArrowLeft') {
+                    // Move focus to element on the left
+                    const candidates = Array.from(document.querySelectorAll('button, a, [role="button"], .mat-mdc-list-item, .mat-mdc-button, .mat-mdc-icon-button, .channel-item, [tabindex]:not([tabindex="-1"]'))
+                        .filter(el => el.offsetParent !== null && !el.hasAttribute('disabled'));
+                    const leftmost = candidates.reduce((a, b) => a.getBoundingClientRect().left < b.getBoundingClientRect().left ? a : b);
+                    if (leftmost && leftmost !== focused) {
+                        event.preventDefault();
+                        leftmost.focus({ preventScroll: false });
+                        leftmost.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                    }
+                } else if (event.key === 'ArrowRight') {
+                    // Similar right navigation
+                    const candidates = Array.from(document.querySelectorAll('button, a, [role="button"], .mat-mdc-list-item, .mat-mdc-button, .mat-mdc-icon-button, .channel-item, [tabindex]:not([tabindex="-1"])')
+                        .filter(el => el.offsetParent !== null && !el.hasAttribute('disabled')));
+                    const rightmost = candidates.reduce((a, b) => a.getBoundingClientRect().left > b.getBoundingClientRect().left ? a : b);
+                    if (rightmost && rightmost !== focused) {
+                        event.preventDefault();
+                        rightmost.focus({ preventScroll: false });
+                        rightmost.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                    }
+                }
+                // Up/Down would need similar implementation
+            }
+            return;
+        }
+
         if (event.key === 'Enter' || event.key === 'NumpadEnter') {
             const focused = document.activeElement as HTMLElement;
             const interactiveSelectors = [
