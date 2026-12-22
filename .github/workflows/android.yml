@@ -2,48 +2,50 @@ name: Build Android APK Debug
 
 on:
   push:
-    branches: [main]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'pnpm'
+          node-version: 20
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Install dependencies
-        run: pnpm install --legacy-peer-deps
+        run: pnpm install --no-frozen-lockfile
 
-      - name: Build Angular web
+      - name: Build Angular Web App
         run: npx nx build web --configuration=production
 
       - name: Sync Capacitor Android
         run: npx cap sync android
 
-      - name: Setup Java
-        uses: actions/setup-java@v3
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Setup Android
-        uses: r0adkll/setup-android@v4
-        with:
-          api-level: 33
-          ANDROID_COMPONENTS: 'build-tools;33.0.2 platform-tools'
-
-      - name: Assemble Debug APK
+      - name: Build Debug APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug-apk
+          name: iptvnator-android-tv-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
