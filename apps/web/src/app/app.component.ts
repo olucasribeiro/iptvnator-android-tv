@@ -2,6 +2,7 @@ import { startAppMenuActions } from './services/app-menu-actions';
 import {
     Component,
     effect,
+    HostListener,
     inject,
     Injector,
     OnInit,
