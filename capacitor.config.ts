@@ -4,7 +4,11 @@ const config: CapacitorConfig = {
   appId: 'com.lucas.iptvnator',
   appName: 'IPTVnator',
   webDir: 'dist/apps/web',
-  capacitorHttp: { enabled: true }
+  plugins: {
+    CapacitorHttp: {
+      enabled: true,
+    },
+  }
 };
 
 export default config;
